@@ -5,6 +5,10 @@
 #include "utils.h"
 
 int main(int argc, char **argv) {
+  // принимает 3 аргумента, первым из которых считается название программы
+  // второй аргумент - сид генерации случайного массива, должен быть положительным
+  // третий аргумент - количество элементов массива
+  // пример: ./program.exe 17 10
   if (argc != 3) {
     printf("Usage: %s seed arraysize\n", argv[0]);
     return 1;
@@ -22,7 +26,7 @@ int main(int argc, char **argv) {
     return 1;
   }
 
-  int *array = malloc(array_size * sizeof(int));
+  int *array = (int*)malloc(array_size * sizeof(int));
   GenerateArray(array, array_size, seed);
   struct MinMax min_max = GetMinMax(array, 0, array_size);
   free(array);

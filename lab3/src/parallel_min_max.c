@@ -16,6 +16,7 @@
 #include "utils.h"
 
 int main(int argc, char **argv) {
+  // pnum - количество парллельных процессов ( разбития массивов )
   int seed = -1;
   int array_size = -1;
   int pnum = -1;
@@ -40,18 +41,24 @@ int main(int argc, char **argv) {
         switch (option_index) {
           case 0:
             seed = atoi(optarg);
-            // your code here
-            // error handling
+            if (seed <= 0) {
+              printf("seed is a positive number\n");
+              return 1;
+            }
             break;
           case 1:
             array_size = atoi(optarg);
-            // your code here
-            // error handling
+            if (array_size <= 0) {
+              printf("array_size is a positive number\n");
+              return 1;
+            }
             break;
           case 2:
             pnum = atoi(optarg);
-            // your code here
-            // error handling
+            if (array_size <= 0) {
+              printf("pnum is a positive number\n");
+              return 1;
+            }
             break;
           case 3:
             with_files = true;
@@ -91,21 +98,53 @@ int main(int argc, char **argv) {
   struct timeval start_time;
   gettimeofday(&start_time, NULL);
 
+  // Создаём все pipe заранее (только в режиме pipe)
+  int pipes[2 * pnum];
+  if (!with_files) {
+      for (int i = 0; i < pnum; i++) {
+          if (pipe(&pipes[2 * i]) == -1) {
+              perror("pipe");
+              return 1;
+          }
+      }
+  }
+
   for (int i = 0; i < pnum; i++) {
     pid_t child_pid = fork();
     if (child_pid >= 0) {
       // successful fork
       active_child_processes += 1;
       if (child_pid == 0) {
-        // child process
+        // вычисляем границы «своего» куска
+        int chunk = array_size / pnum;
+        int start = i * chunk;
+        int end = (i == pnum - 1) ? array_size : start + chunk;
 
-        // parallel somehow
+        struct MinMax local = GetMinMax(array, start, end);
 
         if (with_files) {
-          // use files here
+            char name[64];
+            snprintf(name, sizeof(name), "min_max_%d.bin", i);
+            FILE *f = fopen(name, "wb");
+            if (f) {
+                fwrite(&local.min, sizeof(int), 1, f);
+                fwrite(&local.max, sizeof(int), 1, f);
+                fclose(f);
+            }
         } else {
-          // use pipe here
+            // закрываем ненужные концы во всех остальных pipe
+            for (int j = 0; j < pnum; j++) {
+                if (j != i) {
+                    close(pipes[2 * j]);
+                    close(pipes[2 * j + 1]);
+                }
+            }
+            close(pipes[2 * i]);       // не читаем из своего же
+            write(pipes[2 * i + 1], &local.min, sizeof(int));
+            write(pipes[2 * i + 1], &local.max, sizeof(int));
+            close(pipes[2 * i + 1]);
         }
+        free(array);
         return 0;
       }
 
@@ -116,9 +155,11 @@ int main(int argc, char **argv) {
   }
 
   while (active_child_processes > 0) {
-    // your code here
-
-    active_child_processes -= 1;
+    int status;
+    pid_t done = wait(&status);
+    if (done > 0) {
+        active_child_processes -= 1;
+    }
   }
 
   struct MinMax min_max;
@@ -130,10 +171,21 @@ int main(int argc, char **argv) {
     int max = INT_MIN;
 
     if (with_files) {
-      // read from files
-    } else {
-      // read from pipes
-    }
+      char name[64];
+      snprintf(name, sizeof(name), "min_max_%d.bin", i);
+      FILE *f = fopen(name, "rb");
+      if (f) {
+          fread(&min, sizeof(int), 1, f);
+          fread(&max, sizeof(int), 1, f);
+          fclose(f);
+      }
+      unlink(name); // подчищаем временный файл
+  } else {
+      close(pipes[2 * i + 1]); // родитель не пишет
+      read(pipes[2 * i], &min, sizeof(int));
+      read(pipes[2 * i], &max, sizeof(int));
+      close(pipes[2 * i]);
+  }
 
     if (min < min_max.min) min_max.min = min;
     if (max > min_max.max) min_max.max = max;
