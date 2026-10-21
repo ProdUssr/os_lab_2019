@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <signal.h>
 
 #include <sys/time.h>
 #include <sys/types.h>
@@ -15,11 +16,25 @@
 #include "find_min_max.h"
 #include "utils.h"
 
+static pid_t *child_pids = NULL;
+static int g_pnum = 0;
+static volatile sig_atomic_t timeout_flag = 0;
+
+void alarm_handler(int sig) {
+    (void)sig;
+    for (int i = 0; i < g_pnum; i++) {
+        if (child_pids[i] > 0) {
+            kill(child_pids[i], SIGKILL);
+        }
+    }
+    timeout_flag = 1;
+}
+
 int main(int argc, char **argv) {
-  // pnum - количество параллельных процессов ( разбития массивов )
   int seed = -1;
   int array_size = -1;
   int pnum = -1;
+  int timeout = -1;          
   bool with_files = false;
 
   while (true) {
@@ -28,6 +43,7 @@ int main(int argc, char **argv) {
     static struct option options[] = {{"seed", required_argument, 0, 0},
                                       {"array_size", required_argument, 0, 0},
                                       {"pnum", required_argument, 0, 0},
+                                      {"timeout", optional_argument, 0, 0},
                                       {"by_files", no_argument, 0, 'f'},
                                       {0, 0, 0, 0}};
 
@@ -55,16 +71,22 @@ int main(int argc, char **argv) {
             break;
           case 2:
             pnum = atoi(optarg);
-            if (array_size <= 0) {
+            if (pnum <= 0) {
               printf("pnum is a positive number\n");
               return 1;
             }
             break;
           case 3:
+            timeout = atoi(optarg);
+            if (timeout <= 0) {
+              printf("timeout is a positive number\n");
+              return 1;
+            }
+            break;
+          case 4:
             with_files = true;
             break;
-
-          defalut:
+          default:
             printf("Index %d is out of options\n", option_index);
         }
         break;
@@ -86,13 +108,18 @@ int main(int argc, char **argv) {
   }
 
   if (seed == -1 || array_size == -1 || pnum == -1) {
-    printf("Usage: %s --seed \"num\" --array_size \"num\" --pnum \"num\" \n",
+    printf("Usage: %s --seed \"num\" --array_size \"num\" --pnum \"num\" "
+           "[--timeout \"num\"] [--by_files]\n",
            argv[0]);
     return 1;
   }
 
   int *array = malloc(sizeof(int) * array_size);
   GenerateArray(array, array_size, seed);
+
+  g_pnum = pnum;
+  child_pids = calloc(pnum, sizeof(pid_t));
+
   int active_child_processes = 0;
 
   struct timeval start_time;
@@ -135,13 +162,15 @@ int main(int argc, char **argv) {
                     close(pipes[2 * j + 1]);
                 }
             }
-            close(pipes[2 * i]);      
+            close(pipes[2 * i]);
             write(pipes[2 * i + 1], &local.min, sizeof(int));
             write(pipes[2 * i + 1], &local.max, sizeof(int));
             close(pipes[2 * i + 1]);
         }
         free(array);
         return 0;
+      } else {
+        child_pids[i] = child_pid;
       }
 
     } else {
@@ -150,12 +179,25 @@ int main(int argc, char **argv) {
     }
   }
 
+  if (timeout > 0) {
+      signal(SIGALRM, alarm_handler);
+      alarm((unsigned int)timeout);
+  }
+
   while (active_child_processes > 0) {
     int status;
-    pid_t done = wait(&status);
+    pid_t done = waitpid(-1, &status, 0);
     if (done > 0) {
         active_child_processes -= 1;
     }
+  }
+
+  if (timeout > 0) {
+      alarm(0);
+  }
+
+  if (timeout_flag) {
+      printf("Timeout exceeded! Children were killed.\n");
   }
 
   struct MinMax min_max;
@@ -171,15 +213,22 @@ int main(int argc, char **argv) {
       snprintf(name, sizeof(name), "min_max_%d.bin", i);
       FILE *f = fopen(name, "rb");
       if (f) {
-          fscanf(f, "%d %d", &min, &max);
+          if (fscanf(f, "%d %d", &min, &max) != 2) {
+              fclose(f);
+              continue;
+          }
           fclose(f);
+      } else {
+          continue;
       }
-      // unlink(name); 
   } else {
-      close(pipes[2 * i + 1]); 
-      read(pipes[2 * i], &min, sizeof(int));
-      read(pipes[2 * i], &max, sizeof(int));
+      close(pipes[2 * i + 1]);
+      ssize_t n1 = read(pipes[2 * i], &min, sizeof(int));
+      ssize_t n2 = read(pipes[2 * i], &max, sizeof(int));
       close(pipes[2 * i]);
+      if (n1 != (ssize_t)sizeof(int) || n2 != (ssize_t)sizeof(int)) {
+          continue;
+      }
   }
 
     if (min < min_max.min) min_max.min = min;
@@ -193,6 +242,7 @@ int main(int argc, char **argv) {
   elapsed_time += (finish_time.tv_usec - start_time.tv_usec) / 1000.0;
 
   free(array);
+  free(child_pids);
 
   printf("Min: %d\n", min_max.min);
   printf("Max: %d\n", min_max.max);
