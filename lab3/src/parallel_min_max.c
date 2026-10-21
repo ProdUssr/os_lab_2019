@@ -98,7 +98,6 @@ int main(int argc, char **argv) {
   struct timeval start_time;
   gettimeofday(&start_time, NULL);
 
-  // Создаём все pipe заранее (только в режиме pipe)
   int pipes[2 * pnum];
   if (!with_files) {
       for (int i = 0; i < pnum; i++) {
@@ -115,7 +114,6 @@ int main(int argc, char **argv) {
       // successful fork
       active_child_processes += 1;
       if (child_pid == 0) {
-        // вычисляем границы «своего» куска
         int chunk = array_size / pnum;
         int start = i * chunk;
         int end = (i == pnum - 1) ? array_size : start + chunk;
@@ -127,19 +125,17 @@ int main(int argc, char **argv) {
             snprintf(name, sizeof(name), "min_max_%d.bin", i);
             FILE *f = fopen(name, "wb");
             if (f) {
-                fwrite(&local.min, sizeof(int), 1, f);
-                fwrite(&local.max, sizeof(int), 1, f);
+                fprintf(f, "%d %d\n", local.min, local.max);
                 fclose(f);
             }
         } else {
-            // закрываем ненужные концы во всех остальных pipe
             for (int j = 0; j < pnum; j++) {
                 if (j != i) {
                     close(pipes[2 * j]);
                     close(pipes[2 * j + 1]);
                 }
             }
-            close(pipes[2 * i]);       // не читаем из своего же
+            close(pipes[2 * i]);      
             write(pipes[2 * i + 1], &local.min, sizeof(int));
             write(pipes[2 * i + 1], &local.max, sizeof(int));
             close(pipes[2 * i + 1]);
@@ -175,13 +171,12 @@ int main(int argc, char **argv) {
       snprintf(name, sizeof(name), "min_max_%d.bin", i);
       FILE *f = fopen(name, "rb");
       if (f) {
-          fread(&min, sizeof(int), 1, f);
-          fread(&max, sizeof(int), 1, f);
+          fscanf(f, "%d %d", &min, &max);
           fclose(f);
       }
-      unlink(name); // подчищаем временный файл
+      // unlink(name); 
   } else {
-      close(pipes[2 * i + 1]); // родитель не пишет
+      close(pipes[2 * i + 1]); 
       read(pipes[2 * i], &min, sizeof(int));
       read(pipes[2 * i], &max, sizeof(int));
       close(pipes[2 * i]);
