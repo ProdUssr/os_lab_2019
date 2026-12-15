@@ -1,0 +1,56 @@
+name: osis8
+x-client: &client
+  image: osis8:local
+  platform: linux/amd64
+  volumes:
+    - ./out:/out
+    - state:/state
+x-fuse: &fuse
+  <<: *client
+  devices: ["/dev/fuse:/dev/fuse"]
+  cap_add: [SYS_ADMIN]
+  security_opt: ["apparmor:unconfined"]
+services:
+  minio:
+    image: pgsty/minio@sha256:b6bfe7239bfc83fb90d31612d9704d86039dd714f7904b3f1ad68f211e602372
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: labadmin
+      MINIO_ROOT_PASSWORD: ${LAB_PASSWORD:-lab-local-only-8291}
+      MINIO_PROMETHEUS_AUTH_TYPE: public
+    volumes: [objects:/data]
+    ports: ["127.0.0.1:19000:9000", "127.0.0.1:19001:9001"]
+  check:
+    <<: *fuse
+    build: .
+    command: ["bash","tests/check.sh"]
+  fs:
+    <<: *fuse
+    healthcheck:
+      test: ["CMD", "mountpoint", "-q", "/mnt/sqlitefs"]
+      interval: 1s
+      timeout: 3s
+      retries: 20
+    command: ["python","fs/sqlitefs.py","--db","/state/lab.db","/mnt/sqlitefs","-f","-s"]
+  bench:
+    <<: *fuse
+    depends_on: [minio]
+    environment:
+      AWS_ACCESS_KEY_ID: labadmin
+      AWS_SECRET_ACCESS_KEY: ${LAB_PASSWORD:-lab-local-only-8291}
+      AWS_DEFAULT_REGION: us-east-1
+      AWS_EC2_METADATA_DISABLED: "true"
+      LAB_HOME: /mnt/clients
+      ENDPOINT: http://minio:9000
+      BUCKET: lab-bucket
+    entrypoint: ["bash","bench/start.sh"]
+    command: ["--quick"]
+  hybrid:
+    <<: *client
+    command: ["python","-m","app.main"]
+    volumes: [tiers:/data]
+volumes:
+  state:
+  objects:
+  tiers:
+

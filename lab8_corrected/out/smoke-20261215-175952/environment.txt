@@ -1,0 +1,14 @@
+Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.36
+3.12.16 (main, Nov 24 2026, 05:00:45) [GCC 12.2.0]
+endpoint=http://minio:9000
+bucket=lab-bucket
+session=d3b24d320352481095fb76216fdd9bf5
+quick=True
+boto3=1.35.99
+Amazon Simple Storage Service File System V1.90 (commit:unknown) with GnuTLS(gcrypt)
+Copyright (C) 2010 Randy Rizun <rrizun@gmail.com>
+License GPL2: GNU GPL version 2 <https://gnu.org/licenses/gpl.html>
+This is free software: you are free to change and redistribute it.
+There is NO WARRANTY, to the extent permitted by law.
+goofys version 0.24.0-45b8d78375af1b24604439d2e60c567654bcdf88
+fusermount3 version: 3.14.0

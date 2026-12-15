@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="420" viewBox="0 0 920 420" role="img" aria-labelledby="title">
+<title id="title">МедиаЛаб — пути запросов, данных и резервных копий</title>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#326477"/></marker></defs>
+<rect width="920" height="420" fill="#f8fafc"/>
+<g fill="none" stroke="#326477" stroke-width="2.5" marker-end="url(#arrow)">
+<path d="M155 83H211"/><path d="M365 83H430"/><path d="M285 115V190"/><path d="M365 211H430"/><path d="M365 232L430 300"/><path d="M607 312H715"/><path d="M642 83H805V187"/><path d="M280 253V365H716"/>
+<path d="M607 294H670V215H715"/>
+<path d="M537 114V143H320V189" stroke-dasharray="6 4"/>
+</g>
+<g fill="#e4eff1" stroke="#326477" stroke-width="1.5">
+<rect x="20" y="53" width="135" height="60" rx="8"/><rect x="213" y="53" width="152" height="60" rx="8"/>
+<rect x="432" y="53" width="210" height="60" rx="8"/><rect x="206" y="190" width="159" height="63" rx="8"/>
+<rect x="432" y="188" width="175" height="55" rx="8"/><rect x="432" y="280" width="175" height="64" rx="8"/>
+<rect x="715" y="188" width="180" height="55" rx="8"/><rect x="715" y="280" width="180" height="64" rx="8"/>
+<rect x="715" y="345" width="180" height="47" rx="8"/></g>
+<g font-family="sans-serif" text-anchor="middle" fill="#163649" font-size="17">
+<text x="87" y="90">Пользователь</text><text x="289" y="90">API и Auth</text>
+<text x="537" y="80">База метаданных</text><text x="537" y="101" font-size="13">имя, права, версия</text>
+<text x="284" y="217">Маршрутизация</text><text x="284" y="239" font-size="13">проверка версии</text>
+<text x="520" y="219">SSD-кэш</text><text x="520" y="307">S3-объекты</text><text x="520" y="329" font-size="13">версии + SHA-256</text>
+<text x="805" y="221">Резервные копии</text><text x="805" y="318">Холодный архив</text><text x="805" y="374">Метрики и аудит</text>
+</g></svg>

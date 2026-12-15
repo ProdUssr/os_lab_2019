@@ -1,0 +1,25 @@
+test_binary (test_store.StorageTests.test_binary) ... ok
+test_block_edges_and_sparse_file (test_store.StorageTests.test_block_edges_and_sparse_file) ... ok
+test_bounds (test_store.StorageTests.test_bounds) ... ok
+test_directory_read (test_store.StorageTests.test_directory_read) ... ok
+test_duplicate (test_store.StorageTests.test_duplicate) ... ok
+test_eof (test_store.StorageTests.test_eof) ... ok
+test_hole (test_store.StorageTests.test_hole) ... ok
+test_list (test_store.StorageTests.test_list) ... ok
+test_missing (test_store.StorageTests.test_missing) ... ok
+test_move_tree (test_store.StorageTests.test_move_tree) ... ok
+test_nested (test_store.StorageTests.test_nested) ... ok
+test_nonempty (test_store.StorageTests.test_nonempty) ... ok
+test_overwrite (test_store.StorageTests.test_overwrite) ... ok
+test_parent_type (test_store.StorageTests.test_parent_type) ... ok
+test_remove (test_store.StorageTests.test_remove) ... ok
+test_reopen (test_store.StorageTests.test_reopen) ... ok
+test_replace_and_keep_open_reference (test_store.StorageTests.test_replace_and_keep_open_reference) ... ok
+test_rollback_between_blocks_and_size (test_store.StorageTests.test_rollback_between_blocks_and_size) ... ok
+test_root (test_store.StorageTests.test_root) ... ok
+test_truncate (test_store.StorageTests.test_truncate) ... ok
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.524s
+
+OK
