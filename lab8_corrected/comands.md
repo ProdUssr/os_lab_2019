@@ -44,6 +44,9 @@ docker compose run --rm bench --full
 ```
 
 ```
+docker compose cp s3_image.py fs:/lab/s3_image.py
+ dd if=/lab/images.jpg of=/mnt/sqlitefs/images.jpg bs=1 status=progress
+ 
 SELECT id, parent_id, CAST(name AS TEXT) AS anme, kind, size FROM nodes WHERE name = CAST('images.jpg' AS BLOB) AND parent_id=1;
 SELECT chunk_index, typeof(data) AS type, length(data) AS bytes, hex(substr(data, 1, 16)) AS first_bytes FROM file_data WHERE file_id = (SELECT id FROM nodes WHERE name = CAST('images.jpg' AS BLOB) AND parent_id=1) ORDER BY chunk_index;
 ```
