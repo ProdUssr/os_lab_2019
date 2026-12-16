@@ -1,0 +1,9 @@
+services:
+  bench:
+    network_mode: "service:minio"
+    environment:
+      ENDPOINT: "http://127.0.0.1:9000"
+  fs:
+    network_mode: "service:minio"
+    depends_on:
+      - minio

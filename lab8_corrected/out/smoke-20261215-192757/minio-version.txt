@@ -1,0 +1,1 @@
+minio_software_version_info{server="127.0.0.1:9000",version="2026-08-04T00:00:00Z"} 0

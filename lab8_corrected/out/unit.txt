@@ -20,6 +20,6 @@ test_root (test_store.StorageTests.test_root) ... ok
 test_truncate (test_store.StorageTests.test_truncate) ... ok
 
 ----------------------------------------------------------------------
-Ran 20 tests in 0.524s
+Ran 20 tests in 0.388s
 
 OK
